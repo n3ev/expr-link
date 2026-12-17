@@ -5,6 +5,8 @@
 #   make sim        build the two-board simavr harness (needs libsimavr)
 #   make e2e        run the real firmware in simavr: clean and noisy links
 #   make demo       interactive two-board session in the simulator
+#   make demo-noisy the same over a lossy link
+#   make soak       1M requests over a harsh simulated link (~5 s)
 #   make all        everything above except demo
 
 BUILD    := build
@@ -16,7 +18,7 @@ HOST_CFLAGS := -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Wpedantic -Wshadow -Wco
 SANITIZE    ?= -fsanitize=address,undefined -fno-sanitize-recover=all
 HOST_LIBS   := -lm
 
-.PHONY: all test soak firmware sim e2e demo clean size
+.PHONY: all test soak firmware sim e2e demo demo-noisy clean size
 
 all: test firmware sim e2e
 
@@ -76,6 +78,11 @@ e2e: firmware sim $(BUILD)/exprcli
 
 demo: firmware sim
 	$(BUILD)/twin_sim --a firmware/build/commander.elf --b firmware/build/evaluator.elf --realtime
+
+# same, with a link that flips ~1 bit in 1000 and loses 0.5% of bytes
+demo-noisy: firmware sim
+	$(BUILD)/twin_sim --a firmware/build/commander.elf --b firmware/build/evaluator.elf --realtime \
+	    --ber 1e-3 --drop 0.005
 
 clean:
 	rm -rf $(BUILD)

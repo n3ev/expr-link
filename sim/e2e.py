@@ -134,7 +134,7 @@ class Checker:
     def check_answers(self, items, exp, allow_link_fail):
         ok = close = link_fail = 0
         for it in items:
-            e = it["input"].strip()
+            e = it["input"] if it["input"] in exp else it["input"].strip()
             if e not in exp:
                 continue
             kind, text, pos = exp[e]
@@ -186,12 +186,12 @@ def main():
         open(args.log, "w").write(log)
     items = parse_a(log)
     ok, close, _ = c.check_answers(items, exp, allow_link_fail=False)
-    n = sum(1 for it in items if it["input"].strip() in exp)
+    n = sum(1 for it in items if it["input"] in exp or it["input"].strip() in exp)
     print(f"  {ok} exact, {close} within 2e-6 (libm), of {n} expressions")
     too_long = [it for it in items if it["input"] == TOO_LONG]
     if not too_long or not any("too long" in l for l in too_long[0]["lines"]):
         c.fail("121-char input was not rejected locally by A")
-    if any(it["sends"] != 1 for it in items if it["input"].strip() in exp):
+    if any(it["sends"] != 1 for it in items if it["input"] in exp or it["input"].strip() in exp):
         c.fail("retransmission on a clean link")
     t = eval_times(log)
     rtts = [it["rtt"] for it in items if "rtt" in it]

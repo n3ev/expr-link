@@ -13,12 +13,19 @@
  *
  * usage:
  *   twin_sim --a commander.elf --b evaluator.elf [options]
- *     --script FILE   feed lines to A's console, one per prompt (see below)
+ *     --script FILE   feed lines to A's console, one per prompt (see below);
+ *                     piped stdin is treated the same way
  *     --realtime      throttle simulated time to wall-clock time
  *     --ber P         bit error probability on the link (each direction)
  *     --drop P        byte loss probability on the link
  *     --seed N        channel RNG seed (default 1)
  *     --max-sim S     stop after S simulated seconds (default 600)
+ *
+ * Timing caveat: simavr 1.6 models a USART byte as (UBRR+1) * 16 * 11 CPU
+ * cycles - it ignores the U2X double-speed bit and counts a parity slot even
+ * when parity is off. The 38400-baud link therefore runs ~2.2x slower in
+ * simulation than on hardware (9152 vs 4160 cycles per byte, measured), so
+ * round-trip times reported here are conservative.
  *
  * Script lines are typed into A's console whenever A shows its prompt.
  * Lines starting with '!' are harness directives:
@@ -85,7 +92,8 @@ typedef struct board {
     uint8_t inq[8192]; /* bytes waiting to be typed into the console */
     size_t in_head, in_tail;
     avr_cycle_count_t next_in;
-    int xoff; /* simavr's UART input FIFO is full: stop typing */
+    int xoff;  /* simavr's UART input FIFO is full: stop typing */
+    int ready; /* has shown its first prompt; typing before that is lost */
 } board_t;
 
 static board_t A = {.tag = 'A'}, B = {.tag = 'B'};
@@ -167,6 +175,7 @@ static void console_out(struct avr_irq_t *irq, uint32_t value, void *param)
     }
     if (b->line_len < sizeof b->line - 1) b->line[b->line_len++] = c;
     b->at_prompt = (b->line_len == 2 && b->line[0] == '>' && b->line[1] == ' ');
+    if (b->at_prompt) b->ready = 1;
 
     if (b == &A && g_interactive) {
         if (!g_partial_shown) {
@@ -263,6 +272,7 @@ static void board_load(board_t *b, const char *elf)
 static void pump_input(board_t *b)
 {
     if (!input_pending(b) || b->xoff || b->avr->cycle < b->next_in) return;
+    if (b == &A && !b->ready) return; /* a real board ignores keys before it boots */
     avr_raise_irq(b->console_in, b->inq[b->in_head]);
     b->in_head = (b->in_head + 1) % sizeof b->inq;
     b->next_in = b->avr->cycle + CONSOLE_BYTE_CYCLES;
@@ -333,16 +343,11 @@ static void directive(const char *d)
     fflush(stdout);
 }
 
-static int run_script(const char *path, double max_sim_ms)
+static int run_script(FILE *f, double max_sim_ms)
 {
-    FILE *f = fopen(path, "r");
     char buf[512];
     struct timespec t0;
 
-    if (!f) {
-        perror(path);
-        return 2;
-    }
     clock_gettime(CLOCK_MONOTONIC, &t0);
     for (;;) {
         /* wait for A's prompt */
@@ -409,10 +414,6 @@ static int run_interactive(int realtime)
                     if (buf[i] == 0x04) { print_summary(&t0); return 0; } /* Ctrl-D */
                 }
                 queue_input(&A, buf, (size_t)r);
-            } else if (r == 0 && !isatty(STDIN_FILENO) && !input_pending(&A)) {
-                run_for_ms(500);
-                print_summary(&t0);
-                return 0;
             }
             if (realtime) {
                 const double ahead = now_ms() - wall_ms(&t0);
@@ -458,7 +459,15 @@ int main(int argc, char **argv)
     A.tx_channel = &g_a2b;
     B.tx_channel = &g_b2a;
 
-    if (script) return run_script(script, max_sim * 1000.0);
-    g_interactive = isatty(STDIN_FILENO) && g_tty_out;
+    if (script) {
+        FILE *f = fopen(script, "r");
+        if (!f) {
+            perror(script);
+            return 2;
+        }
+        return run_script(f, max_sim * 1000.0);
+    }
+    if (!isatty(STDIN_FILENO)) return run_script(stdin, max_sim * 1000.0); /* piped input */
+    g_interactive = g_tty_out;
     return run_interactive(realtime);
 }
