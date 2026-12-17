@@ -1,0 +1,5 @@
+build/
+firmware/build/
+__pycache__/
+*.o
+*.vcd
