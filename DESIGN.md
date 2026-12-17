@@ -7,7 +7,7 @@ Board A input:  -sqrt(2+4.25*8)
 Board B output: -6.0
 ```
 
-This document covers what was built, the decisions behind it (including the alternatives that were rejected), how it was validated, and what is still unproven. The chronological record of iterations, including the bugs found along the way, is in [`docs/LOG.md`](docs/LOG.md).
+This document covers what was built, the decisions behind it (including the alternatives that were rejected), how it was validated, and what is still unproven. The chronological record of iterations, including the bugs found along the way, is in [`docs/LOG.md`](docs/LOG.md). A complete console session from the simulated boards is in [`docs/sim-session.txt`](docs/sim-session.txt).
 
 ---
 
@@ -333,7 +333,7 @@ Static RAM is mostly the four 256-byte UART rings and the packet buffers. Peak s
 | | Evaluation time |
 |---|---|
 | Median over the e2e expressions | 200 µs |
-| `-sqrt(2+4.25*8)` | 348 µs |
+| `-sqrt(2+4.25*8)` | 348–360 µs (varies with how many UART/timer interrupts land inside the measurement) |
 | 14 transcendental calls in one expression | 3.6 ms |
 | 23 chained fractional powers (worst found) | 8.3 ms |
 

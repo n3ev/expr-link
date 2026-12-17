@@ -15,7 +15,7 @@ It's written in C for the ATmega2560 on two Arduino Mega 2560 boards, bare metal
 
 Author: Neev Chavla
 
-The design decisions, protocol and test results are in [DESIGN.md](DESIGN.md). The iteration log, including the bugs the tests found, is in [docs/LOG.md](docs/LOG.md).
+The design decisions, protocol and test results are in [DESIGN.md](DESIGN.md). The iteration log, including the bugs the tests found, is in [docs/LOG.md](docs/LOG.md), and a full console session from the simulated boards is in [docs/sim-session.txt](docs/sim-session.txt).
 
 ## Quick start
 
@@ -91,5 +91,5 @@ firmware/    ATmega2560 drivers and the two main programs
 sim/         two board simulator and end to end tests
 test/        unit tests, link tests, fuzzer, reference evaluator, Python oracle
 tools/       exprcli, the board's evaluator as a command line tool
-docs/        iteration log
+docs/        iteration log and a sample console session
 ```

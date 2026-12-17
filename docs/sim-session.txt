@@ -1,0 +1,251 @@
+# Console session: real firmware on two simulated ATmega2560s
+#
+# Produced by 'make e2e' (clean-link scenario). A| is board A's console, B| is board B's,
+# #| marks simulator directives. 'verbose' is on, so A shows seq, sends, round trip and
+# B's measured evaluation time. Round trips are ~2.2x longer than on hardware because
+# simavr's UART model ignores the U2X bit (see DESIGN.md section 7.4).
+
+A| 
+B| 
+A| expr-link commander (board A) fw 1.0 | link USART1 38400 8N1 | reset: power-on
+B| expr-link evaluator (board B) fw 1.0 | link USART1 38400 8N1 | reset: power-on
+B| waiting for requests
+A| checking link... evaluator online: protocol v1, max 120 chars
+A| type an expression, or 'help'
+A| > verbose
+A| verbose on
+A| > -sqrt(2+4.25*8)
+B| [seq 1] -sqrt(2+4.25*8) = -6.0  (360 us)
+A| = -6.0   [seq 1, 1 send, rtt 24 ms, eval 360 us]
+A| > 1+2*3
+B| [seq 2] 1+2*3 = 7.0  (228 us)
+A| = 7.0   [seq 2, 1 send, rtt 18 ms, eval 228 us]
+A| > (1+2)*3
+B| [seq 3] (1+2)*3 = 9.0  (240 us)
+A| = 9.0   [seq 3, 1 send, rtt 18 ms, eval 240 us]
+A| > 10-4-3
+B| [seq 4] 10-4-3 = 3.0  (232 us)
+A| = 3.0   [seq 4, 1 send, rtt 18 ms, eval 232 us]
+A| > 100/10/5
+B| [seq 5] 100/10/5 = 2.0  (296 us)
+A| = 2.0   [seq 5, 1 send, rtt 19 ms, eval 296 us]
+A| > 2^3^2
+B| [seq 6] 2^3^2 = 512.0  (364 us)
+A| = 512.0   [seq 6, 1 send, rtt 18 ms, eval 364 us]
+A| > -2^2
+B| [seq 7] -2^2 = -4.0  (224 us)
+A| = -4.0   [seq 7, 1 send, rtt 17 ms, eval 224 us]
+A| > (-2)^3
+B| [seq 8] (-2)^3 = -8.0  (244 us)
+A| = -8.0   [seq 8, 1 send, rtt 18 ms, eval 244 us]
+A| > 2^10
+B| [seq 9] 2^10 = 1024.0  (240 us)
+A| = 1024.0   [seq 9, 1 send, rtt 16 ms, eval 240 us]
+A| > 2^-3
+B| [seq 10] 2^-3 = 0.125  (264 us)
+A| = 0.125   [seq 10, 1 send, rtt 17 ms, eval 264 us]
+A| > 2^0.5
+B| [seq 11] 2^0.5 = 1.414214  (452 us)
+A| = 1.414214   [seq 11, 1 send, rtt 18 ms, eval 452 us]
+A| > --3
+B| [seq 12] --3 = 3.0  (112 us)
+A| = 3.0   [seq 12, 1 send, rtt 16 ms, eval 112 us]
+A| > -(-3)
+B| [seq 13] -(-3) = 3.0  (128 us)
+A| = 3.0   [seq 13, 1 send, rtt 17 ms, eval 128 us]
+A| > 2*-3
+B| [seq 14] 2*-3 = -6.0  (168 us)
+A| = -6.0   [seq 14, 1 send, rtt 16 ms, eval 168 us]
+A| >  7 
+B| [seq 15] 7 = 7.0  (68 us)
+A| = 7.0   [seq 15, 1 send, rtt 14 ms, eval 68 us]
+A| > sqrt ( 9 )
+B| [seq 16] sqrt ( 9 ) = 3.0  (152 us)
+A| = 3.0   [seq 16, 1 send, rtt 20 ms, eval 152 us]
+A| > 1/3
+B| [seq 17] 1/3 = 0.3333333  (172 us)
+A| = 0.3333333   [seq 17, 1 send, rtt 16 ms, eval 172 us]
+A| > 2/3
+B| [seq 18] 2/3 = 0.6666667  (172 us)
+A| = 0.6666667   [seq 18, 1 send, rtt 16 ms, eval 172 us]
+A| > 0.1+0.2
+B| [seq 19] 0.1+0.2 = 0.3  (188 us)
+A| = 0.3   [seq 19, 1 send, rtt 18 ms, eval 188 us]
+A| > pi
+B| [seq 20] pi = 3.141593  (52 us)
+A| = 3.141593   [seq 20, 1 send, rtt 15 ms, eval 52 us]
+A| > e
+B| [seq 21] e = 2.718282  (48 us)
+A| = 2.718282   [seq 21, 1 send, rtt 14 ms, eval 48 us]
+A| > 2*pi*6371
+B| [seq 22] 2*pi*6371 = 40030.18  (232 us)
+A| = 40030.18   [seq 22, 1 send, rtt 19 ms, eval 232 us]
+A| > 123456789
+B| [seq 23] 123456789 = 1.234568e+08  (124 us)
+A| = 1.234568e+08   [seq 23, 1 send, rtt 20 ms, eval 124 us]
+A| > 1e-5
+B| [seq 24] 1e-5 = 1.0e-05  (96 us)
+A| = 1.0e-05   [seq 24, 1 send, rtt 17 ms, eval 96 us]
+A| > 1.5e3*2.5e-2
+B| [seq 25] 1.5e3*2.5e-2 = 37.5  (216 us)
+A| = 37.5   [seq 25, 1 send, rtt 22 ms, eval 216 us]
+A| > SQRT(16)
+B| [seq 26] SQRT(16) = 4.0  (148 us)
+A| = 4.0   [seq 26, 1 send, rtt 19 ms, eval 148 us]
+A| > abs(-7.25)
+B| [seq 27] abs(-7.25) = 7.25  (160 us)
+A| = 7.25   [seq 27, 1 send, rtt 20 ms, eval 160 us]
+A| > sin(pi/6)
+B| [seq 28] sin(pi/6) = 0.5  (308 us)
+A| = 0.5   [seq 28, 1 send, rtt 20 ms, eval 308 us]
+A| > cos(0)
+B| [seq 29] cos(0) = 1.0  (212 us)
+A| = 1.0   [seq 29, 1 send, rtt 18 ms, eval 212 us]
+A| > tan(0.5)
+B| [seq 30] tan(0.5) = 0.5463024  (264 us)
+A| = 0.5463024   [seq 30, 1 send, rtt 19 ms, eval 264 us]
+A| > ln(e^2)
+B| [seq 31] ln(e^2) = 2.0  (400 us)
+A| = 2.0   [seq 31, 1 send, rtt 18 ms, eval 400 us]
+A| > log(1000)
+B| [seq 32] log(1000) = 3.0  (320 us)
+A| = 3.0   [seq 32, 1 send, rtt 19 ms, eval 320 us]
+A| > exp(1)
+B| [seq 33] exp(1) = 2.718282  (304 us)
+A| = 2.718282   [seq 33, 1 send, rtt 18 ms, eval 304 us]
+A| > sqrt(2)*sqrt(2)
+B| [seq 34] sqrt(2)*sqrt(2) = 2.0  (300 us)
+A| = 2.0   [seq 34, 1 send, rtt 23 ms, eval 300 us]
+A| > ((((((1+2)*3)-4)/5)^2)+6)
+B| [seq 35] ((((((1+2)*3)-4)/5)^2)+6) = 7.0  (704 us)
+A| = 7.0   [seq 35, 1 send, rtt 30 ms, eval 704 us]
+A| > 3.4e38*1
+B| [seq 36] 3.4e38*1 = 3.4e+38  (200 us)
+A| = 3.4e+38   [seq 36, 1 send, rtt 19 ms, eval 200 us]
+A| > 1e-50
+B| [seq 37] 1e-50 = 0.0  (108 us)
+A| = 0.0   [seq 37, 1 send, rtt 17 ms, eval 108 us]
+A| > 1/0
+A|    ^
+B| [seq 38] 1/0 -> error at 1: division by zero  (128 us)
+A| error: division by zero   [seq 38, 1 send, rtt 16 ms, eval 128 us]
+A| > 5 + 1/(3-3)
+A|        ^
+B| [seq 39] 5 + 1/(3-3) -> error at 5: division by zero  (292 us)
+A| error: division by zero   [seq 39, 1 send, rtt 21 ms, eval 292 us]
+A| > sqrt(-1)
+A|   ^
+B| [seq 40] sqrt(-1) -> error at 0: math domain error  (132 us)
+A| error: math domain error   [seq 40, 1 send, rtt 19 ms, eval 132 us]
+A| > ln(0)
+A|   ^
+B| [seq 41] ln(0) -> error at 0: math domain error  (100 us)
+A| error: math domain error   [seq 41, 1 send, rtt 17 ms, eval 100 us]
+A| > (-8)^(1/3)
+A|       ^
+B| [seq 42] (-8)^(1/3) -> error at 4: math domain error  (304 us)
+A| error: math domain error   [seq 42, 1 send, rtt 21 ms, eval 304 us]
+A| > 3e38*10
+A|       ^
+B| [seq 43] 3e38*10 -> error at 4: result out of range  (192 us)
+A| error: result out of range   [seq 43, 1 send, rtt 18 ms, eval 192 us]
+A| > 2^200
+A|    ^
+B| [seq 44] 2^200 -> error at 1: result out of range  (296 us)
+A| error: result out of range   [seq 44, 1 send, rtt 17 ms, eval 296 us]
+A| > exp(100)
+A|   ^
+B| [seq 45] exp(100) -> error at 0: result out of range  (340 us)
+A| error: result out of range   [seq 45, 1 send, rtt 19 ms, eval 340 us]
+A| > 
+A| > 2+
+B| [seq 46] 2+ -> error at 2: syntax error  (72 us)
+A|     ^
+A| error: syntax error   [seq 46, 1 send, rtt 15 ms, eval 72 us]
+A| > *2
+B| [seq 47] *2 -> error at 0: syntax error  (20 us)
+A|   ^
+A| error: syntax error   [seq 47, 1 send, rtt 16 ms, eval 20 us]
+A| > 2**3
+B| [seq 48] 2**3 -> error at 2: syntax error  (76 us)
+A|     ^
+A| error: syntax error   [seq 48, 1 send, rtt 16 ms, eval 76 us]
+A| > (2
+A|   ^
+B| [seq 49] (2 -> error at 0: unbalanced parentheses  (72 us)
+A| error: unbalanced parentheses   [seq 49, 1 send, rtt 16 ms, eval 72 us]
+A| > 2)
+A|    ^
+B| [seq 50] 2) -> error at 1: unbalanced parentheses  (72 us)
+A| error: unbalanced parentheses   [seq 50, 1 send, rtt 16 ms, eval 72 us]
+A| > ()
+B| [seq 51] () -> error at 1: syntax error  (28 us)
+A|    ^
+A| error: syntax error   [seq 51, 1 send, rtt 16 ms, eval 28 us]
+A| > sqrt 4
+A|        ^
+B| [seq 52] sqrt 4 -> error at 5: expected '(' after function name  (32 us)
+A| error: expected '(' after function name   [seq 52, 1 send, rtt 18 ms, eval 32 us]
+A| > foo(1)
+A|   ^
+B| [seq 53] foo(1) -> error at 0: unknown function or constant  (44 us)
+A| error: unknown function or constant   [seq 53, 1 send, rtt 18 ms, eval 44 us]
+A| > 2(3)
+B| [seq 54] 2(3) -> error at 1: syntax error  (68 us)
+A|    ^
+A| error: syntax error   [seq 54, 1 send, rtt 16 ms, eval 68 us]
+A| > 1e
+B| [seq 55] 1e -> error at 0: malformed number  (24 us)
+A|   ^
+A| error: malformed number   [seq 55, 1 send, rtt 15 ms, eval 24 us]
+A| > 2 & 3
+A|     ^
+B| [seq 56] 2 & 3 -> error at 2: invalid character  (68 us)
+A| error: invalid character   [seq 56, 1 send, rtt 17 ms, eval 68 us]
+A| > 1.2.3
+B| [seq 57] 1.2.3 -> error at 3: syntax error  (96 us)
+A|      ^
+A| error: syntax error   [seq 57, 1 send, rtt 17 ms, eval 96 us]
+A| > sin(1)*cos(2)*tan(0.5)*exp(1.5)*ln(7)*log(9)*sqrt(11)*sin(3)*cos(4)*tan(0.1)*exp(0.2)*ln(8)*log(3)*sqrt(5)
+A| = 0.1324154   [seq 58, 1 send, rtt 80 ms, eval 3620 us]
+B| [seq 58] sin(1)*cos(2)*tan(0.5)*exp(1.5)*ln(7)*log(9)*sqrt(11)*sin(3)*cos(4)*tan(0.1)*exp(0.2)*ln(8)*log(3)*sqrt(5) = 0.1324154  (3620 us)
+A| > 2^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5
+A| = 1.55961   [seq 59, 1 send, rtt 77 ms, eval 8320 us]
+B| [seq 59] 2^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5^0.5 = 1.55961  (8320 us)
+A| > ((((((((((((((((((((((((((((((((((((1+2)*3)/4)-5)*6)/7)+8)*9)/10)-11)*12)/13)+14)*15)))))))))))))))))))))
+A|    ^
+A| error: unbalanced parentheses   [seq 60, 1 send, rtt 78 ms, eval 1776 us]
+B| [seq 60] ((((((((((((((((((((((((((((((((((((1+2)*3)/4)-5)*6)/7)+8)*9)/10)-11)*12)/13)+14)*15))))))))))))))))))))) -> error at 1: unbalanced parentheses  (1776 us)
+A| > 1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1
+A| = 60.0   [seq 61, 1 send, rtt 89 ms, eval 4916 us]
+B| [seq 61] 1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1 = 60.0  (4916 us)
+A| > 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
+A| error: expression too long (max 120 characters)
+A| > (((((((((((((((((((((((((((((((((((((((((1)))))))))))))))))))))))))))))))))))))))))
+A|                                           ^
+B| [seq 62] (((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))) -> error at 40: expression nested too deeply  (252 us)
+A| error: expression nested too deeply   [seq 62, 1 send, rtt 63 ms, eval 252 us]
+A| > stats
+A| requests ........ 63
+A|   answered ...... 63
+A|   failed ........ 0
+A|   retransmits ... 0
+A|   stale replies . 0
+A| frames received . 63
+A|   crc errors .... 0
+A|   cobs errors ... 0
+A|   length errors . 0
+A|   overflows ..... 0
+A| uart framing err  0
+A| uart overruns ... 0
+A| last rtt (ms) ... 63
+A| last eval (us) .. 252
+A| static RAM (B) .. 2056
+A| stack unused (B)  5790
+A| uptime (ms) ..... 2478
+#| !b stats  (t=2531.9 ms)
+B| stats
+B| evaluated 62, duplicates 0, pings 1
+B| frames ok 63, crc err 0, cobs err 0, len err 0, overflow 0
+B| uart framing err 0, overruns 0, rx dropped 0
+B| static RAM 2172 B, stack never used 5476 B, uptime 2537 ms
