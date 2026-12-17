@@ -1,0 +1,76 @@
+# expr-link top-level Makefile
+#
+#   make test       host unit tests, differential fuzzing, lossy-link tests
+#   make firmware   build both AVR images (needs avr-gcc + avr-libc)
+#   make sim        build the two-board simavr harness (needs libsimavr)
+#   make e2e        run the real firmware in simavr: clean and noisy links
+#   make demo       interactive two-board session in the simulator
+#   make all        everything above except demo
+
+BUILD    := build
+CORE_SRC := core/expr.c core/numfmt.c core/crc16.c core/cobs.c core/proto.c core/link.c
+
+HOST_CC     ?= cc
+HOST_CFLAGS := -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Wpedantic -Wshadow -Wconversion \
+               -Wno-sign-conversion -Werror -O1 -g -ffp-contract=off -Icore -Itest
+SANITIZE    ?= -fsanitize=address,undefined -fno-sanitize-recover=all
+HOST_LIBS   := -lm
+
+.PHONY: all test firmware sim e2e demo clean size
+
+all: test firmware sim e2e
+
+$(BUILD):
+	mkdir -p $(BUILD)
+
+# ---------------------------------------------------------------- host tests
+HOST_BINS := $(BUILD)/test_expr $(BUILD)/test_proto $(BUILD)/test_link \
+             $(BUILD)/fuzz_diff $(BUILD)/exprcli
+
+$(BUILD)/test_expr: test/test_expr.c $(CORE_SRC) | $(BUILD)
+	$(HOST_CC) $(HOST_CFLAGS) $(SANITIZE) -o $@ $^ $(HOST_LIBS)
+
+$(BUILD)/test_proto: test/test_proto.c $(CORE_SRC) | $(BUILD)
+	$(HOST_CC) $(HOST_CFLAGS) $(SANITIZE) -o $@ $^ $(HOST_LIBS)
+
+$(BUILD)/test_link: test/test_link.c $(CORE_SRC) | $(BUILD)
+	$(HOST_CC) $(HOST_CFLAGS) $(SANITIZE) -o $@ $^ $(HOST_LIBS)
+
+$(BUILD)/fuzz_diff: test/fuzz_diff.c test/ref_eval.c $(CORE_SRC) | $(BUILD)
+	$(HOST_CC) $(HOST_CFLAGS) $(SANITIZE) -o $@ $^ $(HOST_LIBS)
+
+$(BUILD)/exprcli: tools/exprcli.c $(CORE_SRC) | $(BUILD)
+	$(HOST_CC) $(HOST_CFLAGS) -o $@ $^ $(HOST_LIBS)
+
+test: $(HOST_BINS)
+	$(BUILD)/test_expr
+	$(BUILD)/test_proto
+	$(BUILD)/test_link
+	$(BUILD)/fuzz_diff 200000
+	python3 test/oracle.py $(BUILD)/exprcli 20000
+
+# ---------------------------------------------------------------- firmware
+firmware:
+	$(MAKE) -C firmware
+
+size: firmware
+	$(MAKE) -C firmware size
+
+# ---------------------------------------------------------------- simulator
+SIM_CFLAGS := -std=gnu11 -Wall -Wextra -Werror -O2 $(shell pkg-config --cflags simavr 2>/dev/null)
+SIM_LIBS   := $(shell pkg-config --libs simavr 2>/dev/null || echo -lsimavr) -lelf -lm
+
+$(BUILD)/twin_sim: sim/twin_sim.c | $(BUILD)
+	$(HOST_CC) $(SIM_CFLAGS) -o $@ $< $(SIM_LIBS)
+
+sim: $(BUILD)/twin_sim
+
+e2e: firmware sim $(BUILD)/exprcli
+	python3 sim/e2e.py --sim $(BUILD)/twin_sim --fw firmware/build --cli $(BUILD)/exprcli
+
+demo: firmware sim
+	$(BUILD)/twin_sim --a firmware/build/commander.elf --b firmware/build/evaluator.elf --realtime
+
+clean:
+	rm -rf $(BUILD)
+	$(MAKE) -C firmware clean
