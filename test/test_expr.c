@@ -33,6 +33,11 @@ static const vec_t k_vectors[] = {
     OK("100/10/5", 2.0f, "2.0"),
     OK("2*3/4", 1.5f, "1.5"),
     OK("2^3^2", 512.0f, "512.0"),
+    OK("2^10", 1024.0f, "1024.0"),         /* was 1023.999 on the AVR via pow() */
+    OK("2^24", 16777216.0f, "1.677722e+07"),
+    OK("10^-2", 0.01f, "0.01"),
+    OK("1.5^2", 2.25f, "2.25"),
+    OK("2^0.5", 1.41421356f, "1.414214"),  /* non-integer: libm powf */
     OK("(2^3)^2", 64.0f, "64.0"),
     OK("-2^2", -4.0f, "-4.0"),
     OK("(-2)^2", 4.0f, "4.0"),
@@ -105,6 +110,7 @@ static const vec_t k_vectors[] = {
     ERR("0^-1", EXPR_ERR_DIV_ZERO, 1),
     ERR("3e38*10", EXPR_ERR_OVERFLOW, 4),
     ERR("exp(100)", EXPR_ERR_OVERFLOW, 0),
+    ERR("2^200", EXPR_ERR_OVERFLOW, 1),
     ERR("1e39", EXPR_ERR_OVERFLOW, 0),
 
     /* syntax errors */

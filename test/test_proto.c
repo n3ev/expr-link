@@ -27,30 +27,59 @@ static void test_crc(void)
     CHECK(crc16_update(crc16(msg, 4), msg + 4, 5) == 0x29B1, "incremental CRC");
 }
 
-/* Every single-bit and double-bit error in a max-size packet must be caught. */
-static void test_crc_detects_bit_errors(void)
+/* Exhaustive bit-error analysis for a maximum-size packet (125 bytes =
+ * 1000 bits including the CRC field).
+ *
+ * A CRC is affine: crc(M ^ E) = crc(M) ^ crc_init0(E). So an error pattern is
+ * undetected exactly when the XOR of its bits' "syndromes" is zero, where the
+ * syndrome of a data bit is crc_init0 of that single bit, and the syndrome of
+ * a CRC-field bit is the bit itself. With 1000 syndromes we can check every
+ * 1-, 2- and 3-bit error (1.7e8 patterns) and count every undetectable 4-bit
+ * error (4.1e10 patterns) in well under a second.
+ *
+ * Note what this does NOT cover: errors that change the frame length. That
+ * is the gap the length byte closes (see test_rx_errors). */
+static void test_crc_hamming_distance(void)
 {
-    uint8_t buf[PKT_MAX_RAW];
-    const size_t n = sizeof buf - 2;
-    uint16_t good;
+    enum { DATA = PKT_MAX_RAW - 2, BITS = PKT_MAX_RAW * 8 };
+    static uint16_t syn[BITS];
+    static int16_t pos_of[65536];
+    static uint32_t pair_count[65536];
+    uint8_t buf[DATA];
     size_t i, j;
-    unsigned long missed1 = 0, missed2 = 0;
+    unsigned long zero1 = 0, dup2 = 0, und3 = 0;
+    double und4 = 0;
 
-    for (i = 0; i < n; i++) buf[i] = (uint8_t)rnd();
-    good = crc16(buf, n);
-
-    for (i = 0; i < n * 8; i++) {
-        buf[i / 8] ^= (uint8_t)(1u << (i % 8));
-        if (crc16(buf, n) == good) missed1++;
-        for (j = i + 1; j < n * 8; j += 7) { /* sample pairs, ~1/7 of them */
-            buf[j / 8] ^= (uint8_t)(1u << (j % 8));
-            if (crc16(buf, n) == good) missed2++;
-            buf[j / 8] ^= (uint8_t)(1u << (j % 8));
-        }
-        buf[i / 8] ^= (uint8_t)(1u << (i % 8));
+    for (i = 0; i < DATA * 8; i++) {
+        memset(buf, 0, sizeof buf);
+        buf[i / 8] = (uint8_t)(0x80u >> (i % 8));
+        syn[i] = crc16_update(0, buf, DATA);
     }
-    CHECK(missed1 == 0, "%lu single-bit errors undetected", missed1);
-    CHECK(missed2 == 0, "%lu double-bit errors undetected", missed2);
+    for (i = 0; i < 16; i++) syn[DATA * 8 + i] = (uint16_t)(0x8000u >> i);
+
+    for (i = 0; i < 65536; i++) pos_of[i] = -1;
+    for (i = 0; i < BITS; i++) {
+        if (syn[i] == 0) zero1++;
+        if (pos_of[syn[i]] >= 0) dup2++;
+        pos_of[syn[i]] = (int16_t)i;
+    }
+    memset(pair_count, 0, sizeof pair_count);
+    for (i = 0; i < BITS; i++) {
+        for (j = i + 1; j < BITS; j++) {
+            const uint16_t x = (uint16_t)(syn[i] ^ syn[j]);
+            const int16_t k = pos_of[x];
+            if (k > (int16_t)j) und3++;
+            pair_count[x]++;
+        }
+    }
+    for (i = 0; i < 65536; i++) und4 += (double)pair_count[i] * (pair_count[i] - 1) / 2.0;
+
+    printf("  CRC-16 on a %d-bit frame: undetected 1-bit %lu, 2-bit %lu, 3-bit %lu; "
+           "4-bit %.0f of 4.14e10 (%.2e)\n",
+           BITS, zero1, dup2, und3, und4, und4 / 4.1417124750e10);
+    CHECK(zero1 == 0 && dup2 == 0 && und3 == 0,
+          "every 1-, 2- and 3-bit error must be detected (Hamming distance >= 4)");
+    CHECK(und4 > 0, "4-bit escapes expected to exist (HD is exactly 4)");
 }
 
 static void cobs_vec(const uint8_t *in, size_t n, const uint8_t *want, size_t wn)
@@ -362,7 +391,7 @@ static void test_rx_fuzz(void)
 int main(void)
 {
     test_crc();
-    test_crc_detects_bit_errors();
+    test_crc_hamming_distance();
     test_cobs_vectors();
     test_cobs_random();
     test_cobs_rejects();

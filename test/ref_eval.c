@@ -159,6 +159,18 @@ static num_t power(parser_t *p)
     if (failed(p)) return 0;
     if (base == 0 && ex < 0) return fail(p, EXPR_ERR_DIV_ZERO, op_pos);
     if (base < 0 && floorf(ex) != ex) return fail(p, EXPR_ERR_DOMAIN, op_pos);
+    if (floorf(ex) == ex && fabsf(ex) <= 1e6f) {
+        /* integer exponent: binary exponentiation, written independently */
+        unsigned long n = (unsigned long)fabsf(ex);
+        num_t acc = 1.0f, sq = base;
+        for (;;) {
+            if (n % 2u == 1u) acc = acc * sq;
+            n /= 2u;
+            if (n == 0) break;
+            sq = sq * sq;
+        }
+        return checked(p, ex < 0 ? 1.0f / acc : acc, op_pos);
+    }
     return checked(p, powf(base, ex), op_pos);
 }
 

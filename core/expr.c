@@ -110,6 +110,24 @@ static bool push_op(eval_ctx_t *c, uint8_t op, size_t pos)
     return true;
 }
 
+/* avr-libc evaluates pow() as exp(y * ln(x)) in single precision, so on the
+ * board 2^10 came out as 1023.999 even though every host test passed (glibc's
+ * powf is correctly rounded). Integer exponents - by far the common case -
+ * use square-and-multiply instead: exact whenever the result is representable,
+ * a few ulp otherwise, and identical on every platform. */
+#define POW_INT_LIMIT 1000000.0f
+
+static num_t pow_int(num_t x, uint32_t e, bool negative)
+{
+    num_t r = 1.0f;
+    while (e) {
+        if (e & 1u) r *= x;
+        e >>= 1;
+        if (e) x *= x;
+    }
+    return negative ? 1.0f / r : r;
+}
+
 /* Pop the operator on top of the op stack and apply it to the value stack. */
 static expr_status_t apply_top(eval_ctx_t *c)
 {
@@ -132,7 +150,10 @@ static expr_status_t apply_top(eval_ctx_t *c)
     case OP_POW:
         if (a == 0 && b < 0) return EXPR_ERR_DIV_ZERO;
         if (a < 0 && NUM_FLOOR(b) != b) return EXPR_ERR_DOMAIN;
-        r = NUM_POW(a, b);
+        if (NUM_FLOOR(b) == b && NUM_FABS(b) <= POW_INT_LIMIT)
+            r = pow_int(a, (uint32_t)NUM_FABS(b), b < 0);
+        else
+            r = NUM_POW(a, b);
         break;
     case OP_NEG: r = -a; break;
     case OP_FN_SQRT:

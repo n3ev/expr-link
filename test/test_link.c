@@ -348,8 +348,16 @@ static void test_ping_and_busy(void)
     }
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
+    if (argc > 2 && strcmp(argv[1], "--soak") == 0) {
+        /* Long run to measure the residual (undetected) error rate. */
+        tally_t t;
+        const unsigned long n = strtoul(argv[2], NULL, 10);
+        soak("long harsh soak", 1e-3, 1e-2, n, &t);
+        printf("  wrong answers: %lu in %lu requests\n", t.wrong, n);
+        return t.wrong ? 1 : 0;
+    }
     test_lost_reply_uses_cache();
     test_outage();
     test_commander_reboot();

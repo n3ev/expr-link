@@ -16,7 +16,7 @@ HOST_CFLAGS := -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Wpedantic -Wshadow -Wco
 SANITIZE    ?= -fsanitize=address,undefined -fno-sanitize-recover=all
 HOST_LIBS   := -lm
 
-.PHONY: all test firmware sim e2e demo clean size
+.PHONY: all test soak firmware sim e2e demo clean size
 
 all: test firmware sim e2e
 
@@ -48,6 +48,12 @@ test: $(HOST_BINS)
 	$(BUILD)/test_link
 	$(BUILD)/fuzz_diff 200000
 	python3 test/oracle.py $(BUILD)/exprcli 20000
+
+# 1,000,000 requests over a harsh simulated link, counting wrong answers
+soak: | $(BUILD)
+	$(HOST_CC) -std=c11 -D_DEFAULT_SOURCE -O2 -ffp-contract=off -Icore -Itest \
+	    -o $(BUILD)/test_link_fast test/test_link.c $(CORE_SRC) $(HOST_LIBS)
+	$(BUILD)/test_link_fast --soak 1000000
 
 # ---------------------------------------------------------------- firmware
 firmware:
