@@ -49,6 +49,18 @@ A 128x64 SSD1306 I2C screen on each board. A shows what you type, B shows the an
 | SCL | pin 27 |
 | SDA | pin 26 |
 
+### Current sensor (optional)
+
+An INA219 on board B measures the current going to its screen and shows it in the corner. Feed the screen's VCC from VIN- instead of pin 36.
+
+| INA219 | Board B |
+|---|---|
+| VIN, VIN+ | pin 36 (3.3 V) |
+| GND | pin 28 |
+| SCL | pin 25 |
+| SDA | pin 24 |
+| VIN- | screen VCC |
+
 ### Logic analyser (optional)
 
 Any 8-channel 24 MHz analyser that sigrok knows. CH0 on A pin 6, CH1 on A pin 7, GND on A pin 8.

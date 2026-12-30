@@ -117,7 +117,21 @@ int main(int argc, char **argv)
     show("result");
     expect("-sqrt(2+4.25*8)", 0, 0, 1, 1);
     expect("-6.0", 18, 18, 4, 4);
-    expect("B: result in 348 us", 0, 56, 1, 1);
+    expect("348 us", 0, 56, 1, 1);
+    sensor_t cur = {.found = true, .ma_x10 = 123, .millivolts = 3288};
+    screen_current(&cur);
+    show("result with current");
+    expect("348 us   OLED 12.3 mA", 0, 56, 1, 1);
+    cur.ma_x10 = -4;
+    screen_current(&cur);
+    expect("348 us   OLED -0.4 mA", 0, 56, 1, 1);
+    rsp.rsp.eval_us = 65535;
+    cur.ma_x10 = 3999;
+    screen_answer(&rsp);
+    screen_current(&cur);
+    expect("65535 us     399.9 mA", 0, 56, 1, 1);
+    cur.found = false;
+    screen_current(&cur);
     rsp = answer(&req, "1/3");
     screen_answer(&rsp);
     show("long result");
@@ -127,11 +141,11 @@ int main(int argc, char **argv)
     show("longest kind of result");
     rsp.fresh = false;
     screen_answer(&rsp);
-    expect("asked again, resent", 0, 56, 1, 1);
+    expect("sent again", 0, 56, 1, 1);
     rsp = answer(&req, "1/0");
     screen_answer(&rsp);
     show("error");
-    expect("B: error at 2", 0, 56, 1, 1);
+    expect("error at 2", 0, 56, 1, 1);
 
     /* every error message fits in whole words */
     for (int s = EXPR_ERR_EMPTY; s <= EXPR_ERR_TOO_COMPLEX; s++) {

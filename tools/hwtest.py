@@ -141,9 +141,11 @@ def main():
     print(f"  round trip: {min(rtts)} to {max(rtts)} ms")
     b.send("stats\r")
     b.drain()
-    screens = [(n, re.findall(r"^screen [ .]*(\w.*)", x.text.replace("\r", ""), re.M)) for n, x in (("A", a), ("B", b))]
+    screens = [(n, re.findall(r"^screen [ .]*(connected|not found)", x.text.replace("\r", ""), re.M)) for n, x in (("A", a), ("B", b))]
     if all(s for _, s in screens):
         print("  screens: " + ", ".join(f"{n} {s[-1]}" for n, s in screens))
+        now = re.findall(r"^screen current (.*)", b.text.replace("\r", ""), re.M)
+        print("  current sensor on B: " + (now[-1] if now else "not found"))
 
     print(f"[soak: {args.soak} random requests]")
     r = random.Random(1)

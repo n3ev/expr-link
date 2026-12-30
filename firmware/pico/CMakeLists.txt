@@ -18,8 +18,11 @@ foreach(role commander evaluator)
     endif()
     add_executable(${role}
         ../${role}_main.c ../console.c ../link_port.c ../screen.c
-        board.c clock.c oled.c uart.c
+        board.c bus.c clock.c oled.c uart.c
         ${CORE}/expr.c ${CORE}/numfmt.c ${CORE}/crc16.c ${CORE}/cobs.c ${CORE}/proto.c ${CORE}/link.c)
+    if(role STREQUAL evaluator)
+        target_sources(${role} PRIVATE sensor.c)
+    endif()
     target_include_directories(${role} PRIVATE . .. ${CORE})
     # The M33 has fused multiply-add, which would give different last digits from the tested host build
     target_compile_options(${role} PRIVATE -Wall -Wextra -ffp-contract=off)

@@ -16,6 +16,7 @@
 #include <stdint.h>
 
 #include "link.h"
+#include "sensor.h"
 
 #define SCREEN_W 128
 #define SCREEN_H_PX 64
@@ -28,6 +29,7 @@ static inline void screen_typing(const char *s, uint8_t n) { (void)s; (void)n; }
 static inline void screen_sent(const char *s, uint8_t n) { (void)s; (void)n; }
 static inline void screen_reply(const link_event_t *ev) { (void)ev; }
 static inline void screen_answer(const responder_event_t *ev) { (void)ev; }
+static inline void screen_current(const sensor_t *s) { (void)s; }
 static inline const char *screen_status(void) { return NULL; }
 
 #else
@@ -39,6 +41,7 @@ void screen_sent(const char *s, uint8_t n);
 void screen_reply(const link_event_t *ev);
 /* board B */
 void screen_answer(const responder_event_t *ev);
+void screen_current(const sensor_t *s); /* bottom right, if there is room */
 
 /* "connected" or "not found". NULL on boards that can't have one. */
 const char *screen_status(void);

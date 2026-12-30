@@ -14,9 +14,7 @@
 #include <stdbool.h>
 #include <string.h>
 
-#include "hardware/gpio.h"
-#include "hardware/i2c.h"
-
+#include "bus.h"
 #include "clock.h"
 #include "screen.h"
 
@@ -82,22 +80,6 @@ static void lost(uint32_t now)
     s_retry_at = now + RETRY_MS;
 }
 
-/* A reset in the middle of a byte can leave the screen holding SDA low. Nine
- * clocks make it let go. */
-static void free_bus(void)
-{
-    gpio_init(PIN_SDA);
-    gpio_init(PIN_SCL);
-    gpio_pull_up(PIN_SDA);
-    gpio_pull_up(PIN_SCL);
-    for (int i = 0; i < 9; i++) {
-        gpio_set_dir(PIN_SCL, GPIO_OUT); /* output value is 0 after gpio_init */
-        busy_wait_us_32(3);
-        gpio_set_dir(PIN_SCL, GPIO_IN);
-        busy_wait_us_32(3);
-    }
-}
-
 static void set_up(uint32_t now)
 {
     s_step = SETUP;
@@ -107,13 +89,7 @@ static void set_up(uint32_t now)
 
 static void start(uint32_t now)
 {
-    free_bus();
-    i2c_init(i2c0, 400000);
-    gpio_set_function(PIN_SDA, GPIO_FUNC_I2C);
-    gpio_set_function(PIN_SCL, GPIO_FUNC_I2C);
-    i2c0->hw->enable = 0;
-    i2c0->hw->tar = s_addr;
-    i2c0->hw->enable = 1;
+    bus_start(i2c0, PIN_SDA, PIN_SCL, 400000, s_addr);
     set_up(now);
 }
 

@@ -119,10 +119,41 @@ static void big_text(const char *s, size_t n, bool centre)
 
 static void clear(int page, int pages) { memset(g_screen[page], 0, (size_t)pages * SCREEN_W); }
 
+/* The note stays on the left. The sensor's reading goes on the right, shorter or
+ * not at all when the note leaves too little room. */
+static char s_note[40];
+static sensor_t s_sensor;
+
+static void draw_bottom(void)
+{
+    const int y = SCREEN_H_PX - CELL_H;
+    const size_t left = strlen(s_note);
+    clear(SCREEN_PAGES - 1, 1);
+    small_line(y, s_note, left);
+    if (!s_sensor.found) return;
+
+    char buf[24];
+    const int t = s_sensor.ma_x10, size = t < 0 ? -t : t;
+    const int n = snprintf(buf, sizeof buf, "OLED %s%d.%d mA", t < 0 ? "-" : "", size / 10, size % 10);
+    for (int skip = 0; skip <= 5; skip += 5) { /* with "OLED ", then without */
+        const int len = n - skip;
+        if (left + 1 + (size_t)len <= COLS) {
+            draw_text((COLS - len) * CELL_W, y, buf + skip, (size_t)len, 1, 1);
+            return;
+        }
+    }
+}
+
 static void bottom_line(const char *s)
 {
-    clear(SCREEN_PAGES - 1, 1);
-    small_line(SCREEN_H_PX - CELL_H, s, strlen(s));
+    snprintf(s_note, sizeof s_note, "%s", s);
+    draw_bottom();
+}
+
+void screen_current(const sensor_t *s)
+{
+    s_sensor = *s;
+    draw_bottom();
 }
 
 void screen_boot(const char *name, const char *note)
@@ -171,7 +202,7 @@ void screen_answer(const responder_event_t *ev)
 {
     char buf[40];
     if (!ev->fresh) { /* same answer again, so only the note changes */
-        bottom_line("asked again, resent");
+        bottom_line("sent again");
         return;
     }
     clear(0, SCREEN_PAGES);
@@ -179,11 +210,11 @@ void screen_answer(const responder_event_t *ev)
     if (ev->rsp.status == EXPR_OK) {
         const size_t n = num_format(ev->rsp.value, buf, sizeof buf);
         big_text(buf, n, true);
-        snprintf(buf, sizeof buf, "B: result in %u us", (unsigned)ev->rsp.eval_us);
+        snprintf(buf, sizeof buf, "%u us", (unsigned)ev->rsp.eval_us);
     } else {
         const char *e = expr_strerror((expr_status_t)ev->rsp.status);
         big_text(e, strlen(e), true);
-        snprintf(buf, sizeof buf, "B: error at %u", (unsigned)ev->rsp.pos + 1u);
+        snprintf(buf, sizeof buf, "error at %u", (unsigned)ev->rsp.pos + 1u);
     }
     bottom_line(buf);
 }

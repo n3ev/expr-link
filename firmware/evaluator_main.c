@@ -15,10 +15,12 @@
 #include "link_port.h"
 #include "platform.h"
 #include "screen.h"
+#include "sensor.h"
 #include "uart.h"
 
 static responder_t s_resp;
 static line_t s_line;
+static sensor_t s_sensor;
 
 static void log_event(const responder_event_t *ev)
 {
@@ -69,6 +71,18 @@ static void print_stats(void)
         con_puts(screen_status());
         con_nl();
     }
+    if (s_sensor.found) {
+        const int16_t t = s_sensor.ma_x10;
+        const uint32_t size = (uint32_t)(t < 0 ? -(int32_t)t : t);
+        con_puts_P(PSTR("screen current "));
+        if (t < 0) con_putc('-');
+        con_u32(size / 10);
+        con_putc('.');
+        con_u32(size % 10);
+        con_puts_P(PSTR(" mA at "));
+        con_u32(s_sensor.millivolts);
+        con_puts_P(PSTR(" mV\r\n"));
+    }
 }
 
 int main(void)
@@ -84,7 +98,7 @@ int main(void)
     con_puts(board_reset_cause());
     con_puts_P(PSTR("\r\nwaiting for requests\r\n"));
     screen_boot("board B", strcmp_P(board_reset_cause(), PSTR("watchdog")) == 0
-                               ? "restarted by watchdog" : "waiting for board A");
+                               ? "restarted by watchdog" : "waiting for A");
 
     for (;;) {
         platform_kick();
@@ -92,6 +106,7 @@ int main(void)
             screen_answer(&ev);
             log_event(&ev);
         }
+        if (sensor_poll(&s_sensor)) screen_current(&s_sensor);
         if (line_feed(&s_line, uart_getc(UART_CONSOLE))) {
             if (strcmp_P(s_line.buf, PSTR("stats")) == 0) {
                 print_stats();
