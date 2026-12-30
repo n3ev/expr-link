@@ -98,13 +98,14 @@ A frames each request as `0x00 | COBS(version/type, seq, length, payload, CRC-16
 |---|---|
 | Real firmware in simulation, clean link | 63 expressions, 62 identical to the host build, and `tan(0.5)` differs in the last digit |
 | Real firmware with a noisy link, an outage and a watchdog reset | no wrong answers, failures reported, recovers on its own |
+| Two real Pico 2 W boards (`make hwtest`) | 63 expressions identical to the host build, 6,000 random sums all correct with none sent twice, and board B recovers from a forced hang |
 | Soak test, 1,000,000 requests at a bit error rate of 10⁻³ and 1% byte loss | 0 wrong answers |
 | CRC-16 checked exhaustively on a maximum size frame | every 1, 2 and 3 bit error detected |
 | Differential fuzzing against a separate recursive descent evaluator | 569,250 inputs, bit exact agreement |
 | Python oracle with float32 error bounds | 0 mismatches, formatter exact on about 200k floats |
 | Footprint | A uses 9.7 KB flash and 346 B of stack, B uses 14.9 KB flash and 544 B of stack |
 
-The Pico 2 W build compiles but hasn't been run on physical boards yet, and neither has the Mega one. Section 7.4 of DESIGN.md covers what the simulator can and can't prove.
+The Pico 2 W version has been run on real boards. The Mega version has only been run in the simulator. Section 7.4 of DESIGN.md covers what the simulator can and can't prove.
 
 ## Repository layout
 
