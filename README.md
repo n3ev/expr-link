@@ -49,6 +49,17 @@ A 128x64 SSD1306 I2C screen on each board. A shows what you type, B shows the an
 | SCL | pin 27 |
 | SDA | pin 26 |
 
+### Logic analyser (optional)
+
+Any 8-channel 24 MHz analyser that sigrok knows. CH0 on A pin 6, CH1 on A pin 7, GND on A pin 8.
+
+```sh
+sudo apt-get install sigrok-cli pulseview
+make capture               # sends an expression, records the wires, prints every frame
+make capture EXPR="1/3"
+pulseview build/link.sr    # the same recording as a waveform
+```
+
 Wiring and flashing for the Megas is in [DESIGN.md](DESIGN.md).
 
 ## Results
