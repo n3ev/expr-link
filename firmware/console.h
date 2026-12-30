@@ -1,16 +1,16 @@
 /*
- * console.h - text output and line input on USART0.
+ * console.h - text output and line input on the console.
  * String literals are passed with PSTR() so they stay in flash: on AVR,
  * ordinary const data is copied into the 8 KB of RAM at startup.
  */
 #ifndef CONSOLE_H
 #define CONSOLE_H
 
-#include <avr/pgmspace.h>
 #include <stdbool.h>
 #include <stdint.h>
 
 #include "num.h"
+#include "platform.h"
 
 #define LINE_MAX 128
 

@@ -8,13 +8,11 @@
  * state machine (which handles timeouts and retransmission) and kicks the
  * watchdog. Nothing in the loop blocks for longer than one UART byte.
  */
-#include <avr/wdt.h>
-#include <string.h>
-
 #include "board.h"
 #include "clock.h"
 #include "console.h"
 #include "link_port.h"
+#include "platform.h"
 #include "uart.h"
 
 static commander_t s_cmd;
@@ -174,7 +172,7 @@ int main(void)
     line_reset(&s_line);
 
     con_puts_P(PSTR("\r\nexpr-link commander (board A) fw " FW_VERSION
-                    " | link USART1 38400 8N1 | reset: "));
+                    " | link " LINK_NAME " 38400 8N1 | reset: "));
     con_puts(board_reset_cause());
     con_nl();
 
@@ -183,7 +181,7 @@ int main(void)
     con_puts_P(PSTR("checking link... "));
     commander_send_ping(&s_cmd);
     for (;;) {
-        wdt_reset();
+        platform_kick();
         if (commander_poll(&s_cmd, &ev)) {
             handle_event(&ev);
             break;
@@ -193,7 +191,7 @@ int main(void)
     prompt();
 
     for (;;) {
-        wdt_reset();
+        platform_kick();
         if (commander_busy(&s_cmd)) {
             if (commander_poll(&s_cmd, &ev)) {
                 handle_event(&ev);

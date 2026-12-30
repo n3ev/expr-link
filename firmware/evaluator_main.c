@@ -9,13 +9,11 @@
  *   hang    fault injection: stop kicking the watchdog. The watchdog resets
  *           the board after ~1 s; used to test recovery end to end.
  */
-#include <avr/wdt.h>
-#include <string.h>
-
 #include "board.h"
 #include "clock.h"
 #include "console.h"
 #include "link_port.h"
+#include "platform.h"
 #include "uart.h"
 
 static responder_t s_resp;
@@ -76,12 +74,12 @@ int main(void)
     line_reset(&s_line);
 
     con_puts_P(PSTR("\r\nexpr-link evaluator (board B) fw " FW_VERSION
-                    " | link USART1 38400 8N1 | reset: "));
+                    " | link " LINK_NAME " 38400 8N1 | reset: "));
     con_puts(board_reset_cause());
     con_puts_P(PSTR("\r\nwaiting for requests\r\n"));
 
     for (;;) {
-        wdt_reset();
+        platform_kick();
         if (responder_poll(&s_resp, &ev)) log_event(&ev);
         if (line_feed(&s_line, uart_getc(UART_CONSOLE))) {
             if (strcmp_P(s_line.buf, PSTR("stats")) == 0) {

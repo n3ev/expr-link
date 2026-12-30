@@ -21,6 +21,10 @@ typedef struct {
     uint16_t rx_dropped;      /* software ring buffer full */
 } uart_stats_t;
 
+#ifndef __AVR__
+#define uart_init board_uart_init /* the Pico SDK has its own uart_init() */
+#endif
+
 typedef enum { UART_CONSOLE = 0, UART_LINK = 1 } uart_id_t;
 
 void uart_init(uart_id_t id, uint32_t baud);
