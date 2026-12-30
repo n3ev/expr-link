@@ -14,6 +14,7 @@
 #include "console.h"
 #include "link_port.h"
 #include "platform.h"
+#include "screen.h"
 #include "uart.h"
 
 static responder_t s_resp;
@@ -63,6 +64,11 @@ static void print_stats(void)
     con_puts_P(PSTR(" B, stack never used ")); con_u32(board_stack_free());
     con_puts_P(PSTR(" B, uptime ")); con_u32(clock_millis());
     con_puts_P(PSTR(" ms\r\n"));
+    if (screen_status()) {
+        con_puts_P(PSTR("screen "));
+        con_puts(screen_status());
+        con_nl();
+    }
 }
 
 int main(void)
@@ -77,10 +83,15 @@ int main(void)
                     " | link " LINK_NAME " 38400 8N1 | reset: "));
     con_puts(board_reset_cause());
     con_puts_P(PSTR("\r\nwaiting for requests\r\n"));
+    screen_boot("board B", strcmp_P(board_reset_cause(), PSTR("watchdog")) == 0
+                               ? "restarted by watchdog" : "waiting for board A");
 
     for (;;) {
         platform_kick();
-        if (responder_poll(&s_resp, &ev)) log_event(&ev);
+        if (responder_poll(&s_resp, &ev)) {
+            screen_answer(&ev);
+            log_event(&ev);
+        }
         if (line_feed(&s_line, uart_getc(UART_CONSOLE))) {
             if (strcmp_P(s_line.buf, PSTR("stats")) == 0) {
                 print_stats();

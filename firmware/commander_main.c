@@ -13,6 +13,7 @@
 #include "console.h"
 #include "link_port.h"
 #include "platform.h"
+#include "screen.h"
 #include "uart.h"
 
 static commander_t s_cmd;
@@ -69,6 +70,11 @@ static void print_stats(void)
     stat_line(PSTR("static RAM (B) .. "), board_ram_static());
     stat_line(PSTR("stack unused (B)  "), board_stack_free());
     stat_line(PSTR("uptime (ms) ..... "), clock_millis());
+    if (screen_status()) {
+        con_puts_P(PSTR("screen .......... "));
+        con_puts(screen_status());
+        con_nl();
+    }
 }
 
 static void handle_line(void)
@@ -94,11 +100,13 @@ static void handle_line(void)
         con_puts_P(s_verbose ? PSTR("verbose on\r\n") : PSTR("verbose off\r\n"));
     } else if (is_cmd(s, n, PSTR("ping"))) {
         commander_send_ping(&s_cmd);
+        screen_sent(s, n);
         return; /* prompt comes back with the reply */
     } else {
         /* Send the line exactly as typed (minus outer spaces) so error
          * positions reported by B line up with what is on screen. */
         commander_send_eval(&s_cmd, s, n);
+        screen_sent(s, n);
         return;
     }
     prompt();
@@ -124,6 +132,7 @@ static void print_details(const link_event_t *ev)
 static void handle_event(const link_event_t *ev)
 {
     s_last_rtt_ms = ev->rtt_ms;
+    screen_reply(ev);
     switch (ev->type) {
     case LINK_EV_RESULT:
         s_last_eval_us = ev->rsp.eval_us;
@@ -178,6 +187,7 @@ int main(void)
 
     /* Probe the evaluator once at start-up so a wiring problem shows up
      * immediately rather than on the first calculation. */
+    screen_boot("board A", "looking for board B");
     con_puts_P(PSTR("checking link... "));
     commander_send_ping(&s_cmd);
     for (;;) {
@@ -201,9 +211,12 @@ int main(void)
         } else {
             /* Typed-ahead characters wait in the UART ring buffer while a
              * request is in flight, then get processed here. */
+            const uint8_t before = s_line.len;
             if (line_feed(&s_line, uart_getc(UART_CONSOLE))) {
                 handle_line();
                 if (!commander_busy(&s_cmd)) line_reset(&s_line);
+            } else if (s_line.len != before) {
+                screen_typing(s_line.buf, s_line.len);
             }
             /* Drain the link even when idle so late duplicates are counted
              * and never pile up in the ring buffer. */

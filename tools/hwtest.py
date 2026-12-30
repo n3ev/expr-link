@@ -139,6 +139,11 @@ def main():
         raise SystemExit("no timings came back")
     print(f"  board B eval time: median {t[len(t) // 2]} us, max {max(t)} us")
     print(f"  round trip: {min(rtts)} to {max(rtts)} ms")
+    b.send("stats\r")
+    b.drain()
+    screens = [(n, re.findall(r"^screen [ .]*(\w.*)", x.text.replace("\r", ""), re.M)) for n, x in (("A", a), ("B", b))]
+    if all(s for _, s in screens):
+        print("  screens: " + ", ".join(f"{n} {s[-1]}" for n, s in screens))
 
     print(f"[soak: {args.soak} random requests]")
     r = random.Random(1)

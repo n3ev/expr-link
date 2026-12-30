@@ -5,7 +5,7 @@
  *   RP2350       flash is memory mapped, so the _P functions are the plain ones
  *
  * platform_kick() runs once per main loop: it feeds the watchdog and, on the
- * Pico, passes on console output that was waiting for a terminal.
+ * Pico, passes on console output that was waiting for a terminal and updates the screen.
  */
 #ifndef PLATFORM_H
 #define PLATFORM_H

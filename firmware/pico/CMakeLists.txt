@@ -17,9 +17,10 @@ foreach(role commander evaluator)
         set(name "expr-link board B")
     endif()
     add_executable(${role}
-        ../${role}_main.c ../console.c ../link_port.c board.c clock.c uart.c
+        ../${role}_main.c ../console.c ../link_port.c ../screen.c
+        board.c clock.c oled.c uart.c
         ${CORE}/expr.c ${CORE}/numfmt.c ${CORE}/crc16.c ${CORE}/cobs.c ${CORE}/proto.c ${CORE}/link.c)
-    target_include_directories(${role} PRIVATE .. ${CORE})
+    target_include_directories(${role} PRIVATE . .. ${CORE})
     # The M33 has fused multiply-add, which would give different last digits from the tested host build
     target_compile_options(${role} PRIVATE -Wall -Wextra -ffp-contract=off)
     target_compile_definitions(${role} PRIVATE
@@ -28,7 +29,7 @@ foreach(role commander evaluator)
         PICO_STDIO_USB_STDOUT_TIMEOUT_US=100000
         PICO_STDIO_DEFAULT_CRLF=0
         PICO_STACK_SIZE=0x1000)
-    target_link_libraries(${role} pico_stdlib pico_stdio_usb hardware_watchdog)
+    target_link_libraries(${role} pico_stdlib pico_stdio_usb hardware_i2c hardware_watchdog)
     pico_enable_stdio_usb(${role} 1)
     pico_enable_stdio_uart(${role} 0)
     pico_set_float_implementation(${role} compiler)

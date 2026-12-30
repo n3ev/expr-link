@@ -7,6 +7,8 @@
  *   A pin 6 (GP4) -> B pin 7 (GP5)
  *   A pin 7 (GP5) <- B pin 6 (GP4)
  *   A pin 8 (GND) -- B pin 8 (GND)
+ *
+ *   screen    optional, see oled.c
  */
 #include "board.h"
 
@@ -15,6 +17,7 @@
 #include "pico/stdio_usb.h"
 
 #include "clock.h"
+#include "oled.h"
 #include "platform.h"
 #include "uart.h"
 
@@ -86,4 +89,5 @@ void platform_kick(void)
 {
     watchdog_update();
     uart_flush(UART_CONSOLE);
+    oled_poll();
 }

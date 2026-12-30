@@ -29,7 +29,7 @@ $(BUILD):
 
 # ---------------------------------------------------------------- host tests
 HOST_BINS := $(BUILD)/test_expr $(BUILD)/test_proto $(BUILD)/test_link \
-             $(BUILD)/fuzz_diff $(BUILD)/exprcli
+             $(BUILD)/test_screen $(BUILD)/fuzz_diff $(BUILD)/exprcli
 
 $(BUILD)/test_expr: test/test_expr.c $(CORE_SRC) | $(BUILD)
 	$(HOST_CC) $(HOST_CFLAGS) $(SANITIZE) -o $@ $^ $(HOST_LIBS)
@@ -39,6 +39,9 @@ $(BUILD)/test_proto: test/test_proto.c $(CORE_SRC) | $(BUILD)
 
 $(BUILD)/test_link: test/test_link.c $(CORE_SRC) | $(BUILD)
 	$(HOST_CC) $(HOST_CFLAGS) $(SANITIZE) -o $@ $^ $(HOST_LIBS)
+
+$(BUILD)/test_screen: test/test_screen.c firmware/screen.c firmware/screen.h firmware/font5x7.h $(CORE_SRC) | $(BUILD)
+	$(HOST_CC) $(HOST_CFLAGS) $(SANITIZE) -Ifirmware -o $@ test/test_screen.c firmware/screen.c $(CORE_SRC) $(HOST_LIBS)
 
 $(BUILD)/fuzz_diff: test/fuzz_diff.c test/ref_eval.c $(CORE_SRC) | $(BUILD)
 	$(HOST_CC) $(HOST_CFLAGS) $(SANITIZE) -o $@ $^ $(HOST_LIBS)
@@ -50,6 +53,7 @@ test: $(HOST_BINS)
 	$(BUILD)/test_expr
 	$(BUILD)/test_proto
 	$(BUILD)/test_link
+	$(BUILD)/test_screen
 	$(BUILD)/fuzz_diff 200000
 	python3 test/oracle.py $(BUILD)/exprcli 20000
 

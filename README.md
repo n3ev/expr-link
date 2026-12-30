@@ -38,6 +38,17 @@ make pico     # then copy commander.uf2 to board A and evaluator.uf2 to board B
 make hwtest   # checks both boards over USB
 ```
 
+### Screens (optional)
+
+A 128x64 SSD1306 I2C screen on each board. A shows what you type, B shows the answer. Both boards work the same without one.
+
+| Screen | Each Pico |
+|---|---|
+| GND | pin 28 |
+| VCC | pin 36 (3.3 V) |
+| SCL | pin 27 |
+| SDA | pin 26 |
+
 Wiring and flashing for the Megas is in [DESIGN.md](DESIGN.md).
 
 ## Results
