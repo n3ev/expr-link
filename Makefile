@@ -2,12 +2,14 @@
 #
 #   make test       host unit tests, differential fuzzing, lossy-link tests
 #   make firmware   build both AVR images (needs avr-gcc + avr-libc)
+#   make pico       build both Pico 2 W images (needs PICO_SDK_PATH and arm-none-eabi-gcc)
+#   make hwtest     test two real boards that are plugged in and flashed
 #   make sim        build the two-board simavr harness (needs libsimavr)
 #   make e2e        run the real firmware in simavr: clean and noisy links
 #   make demo       interactive two-board session in the simulator
 #   make demo-noisy the same over a lossy link
 #   make soak       1M requests over a harsh simulated link (~5 s)
-#   make all        everything above except demo
+#   make all        host tests, AVR images and the simulator
 
 BUILD    := build
 CORE_SRC := core/expr.c core/numfmt.c core/crc16.c core/cobs.c core/proto.c core/link.c
@@ -18,7 +20,7 @@ HOST_CFLAGS := -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Wpedantic -Wshadow -Wco
 SANITIZE    ?= -fsanitize=address,undefined -fno-sanitize-recover=all
 HOST_LIBS   := -lm
 
-.PHONY: all test soak firmware sim e2e demo demo-noisy clean size
+.PHONY: all test soak firmware pico hwtest sim e2e demo demo-noisy clean size
 
 all: test firmware sim e2e
 
@@ -63,6 +65,14 @@ firmware:
 
 size: firmware
 	$(MAKE) -C firmware size
+
+# ---------------------------------------------------------------- Pico 2 W
+pico:
+	cmake -S firmware/pico -B $(BUILD)/pico -DCMAKE_BUILD_TYPE=Release
+	cmake --build $(BUILD)/pico -j4
+
+hwtest: $(BUILD)/exprcli
+	python3 tools/hwtest.py --cli $(BUILD)/exprcli --log $(BUILD)/hwtest.log
 
 # ---------------------------------------------------------------- simulator
 SIM_CFLAGS := -std=gnu11 -Wall -Wextra -Werror -O2 $(shell pkg-config --cflags simavr 2>/dev/null)

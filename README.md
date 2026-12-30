@@ -11,7 +11,7 @@ A|        ^
 A| error: division by zero
 ```
 
-It's written in C for the ATmega2560 on two Arduino Mega 2560 boards, bare metal on avr-libc. Since no hardware was provided, the exact firmware binaries run on two simulated ATmega2560s using simavr, with their UARTs wired together through a channel that can inject faults.
+It's written in C and runs on two Arduino Mega 2560 boards (bare metal on avr-libc) or two Raspberry Pi Pico 2 W boards. Since no hardware was provided, the exact Mega binaries run on two simulated ATmega2560s using simavr, with their UARTs wired together through a channel that can inject faults.
 
 Author: Neev Chavla
 
@@ -32,9 +32,32 @@ make demo        # type expressions into board A yourself
 
 There's also `make demo-noisy` for the same demo over a lossy link, `make soak` which runs 1,000,000 requests over a harsh link and counts wrong answers, and `make size`.
 
-### On real hardware
+### On two Pico 2 W boards
 
-You need two Arduino Mega 2560 boards wired like this:
+Three wires, with both USB cables unplugged while you connect them:
+
+| Board A | | Board B |
+|---|---|---|
+| pin 6 (GP4, TX) | → | pin 7 (GP5, RX) |
+| pin 7 (GP5, RX) | ← | pin 6 (GP4, TX) |
+| pin 8 (GND) | to | pin 8 (GND) |
+
+Building needs `cmake`, `arm-none-eabi-gcc` and [pico-sdk](https://github.com/raspberrypi/pico-sdk) 2.x with its tinyusb submodule:
+
+```sh
+export PICO_SDK_PATH=/path/to/pico-sdk
+make pico
+```
+
+Hold BOOTSEL while plugging a board in, and it shows up as a USB drive. Copy `build/pico/commander.uf2` to board A and `build/pico/evaluator.uf2` to board B. Then:
+
+```sh
+make hwtest                                        # checks both boards
+screen /dev/serial/by-id/*expr-link_board_A*       # use it yourself, Ctrl-A then K to leave
+```
+
+### On two Arduino Megas
+
 
 | Board A | | Board B |
 |---|---|---|
@@ -81,15 +104,16 @@ A frames each request as `0x00 | COBS(version/type, seq, length, payload, CRC-16
 | Python oracle with float32 error bounds | 0 mismatches, formatter exact on about 200k floats |
 | Footprint | A uses 9.7 KB flash and 346 B of stack, B uses 14.9 KB flash and 544 B of stack |
 
-It hasn't been run on physical boards yet. Section 7.4 of DESIGN.md covers what the simulator can and can't prove.
+The Pico 2 W build compiles but hasn't been run on physical boards yet, and neither has the Mega one. Section 7.4 of DESIGN.md covers what the simulator can and can't prove.
 
 ## Repository layout
 
 ```
 core/        evaluator, number formatter, CRC, COBS, packets, retry logic
-firmware/    ATmega2560 drivers and the two main programs
+firmware/    the two main programs and the ATmega2560 drivers
+  pico/      the same drivers for the Pico 2 W
 sim/         two board simulator and end to end tests
 test/        unit tests, link tests, fuzzer, reference evaluator, Python oracle
-tools/       exprcli, the board's evaluator as a command line tool
+tools/       exprcli, the board's evaluator as a command line tool, and hwtest, the test for real boards
 docs/        iteration log and a sample console session
 ```
