@@ -1,5 +1,6 @@
 /*
- * uart.h - interrupt-driven USART driver with ring buffers (ATmega2560).
+ * uart.h - interrupt-driven serial driver with ring buffers. uart.c drives the
+ * ATmega2560 and pico/uart.c the RP2350. The numbers below are the ATmega's.
  *
  * RX: the receive ISR moves every byte into a 256-byte ring buffer, so bytes
  * keep arriving while the main loop is busy (e.g. while board B evaluates).

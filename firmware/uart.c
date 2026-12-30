@@ -134,10 +134,7 @@ uart_stats_t uart_stats(uart_id_t id)
     uart_stats_t s;
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
     {
-        s.framing_errors = s_uart[id].stats.framing_errors;
-        s.overruns = s_uart[id].stats.overruns;
-        s.parity_errors = s_uart[id].stats.parity_errors;
-        s.rx_dropped = s_uart[id].stats.rx_dropped;
+        s = s_uart[id].stats;
     }
     return s;
 }
